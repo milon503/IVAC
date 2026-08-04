@@ -1,0 +1,119 @@
+// ==UserScript==
+// @name         IVAC Auto Click - Continue Payment
+// @namespace    http://tampermonkey.net/
+// @version      4.0
+// @description  appointment/continue-payment page এ auto click
+// @author       Md. Oli Ullah
+// @match        https://appointment.ivacbd.com/appointment/continue-payment
+// @grant        none
+// @run-at       document-idle
+// ==/UserScript==
+
+(function() {
+    'use strict';
+
+    console.log('🚀 Continue Payment Auto Click v4.0');
+    console.log('📍 URL:', window.location.href);
+
+    let clicked = false;
+
+    function findAndClick() {
+        if (clicked) return false;
+
+        const buttons = document.querySelectorAll('button');
+
+        for (let btn of buttons) {
+            const text = (btn.innerText || btn.textContent || '').trim();
+
+            // Exact match only "Continue Payment"
+            if (text.includes('Continue Payment')) {
+
+                if (btn.disabled) {
+                    console.log('⏳ Disabled, waiting...');
+                    return false;
+                }
+
+                console.log('🎯 FOUND! Clicking in 1 second...');
+
+                setTimeout(() => {
+                    if (clicked) return;
+                    clicked = true;
+                    btn.click();
+                    console.log('✅ CLICKED!');
+                    showSuccess();
+                }, 1000);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    function showSuccess() {
+        const div = document.createElement('div');
+        div.style.cssText = `
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #4CAF50;
+            color: white;
+            padding: 20px 40px;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            z-index: 999999;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            text-align: center;
+        `;
+        div.textContent = '✅ Continue Payment Clicked!';
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 5000);
+    }
+
+    // Start after 2 seconds (page load হতে দাও)
+    setTimeout(() => {
+        console.log('🔍 Looking for button...');
+
+        // Try immediately
+        if (!findAndClick()) {
+
+            // Retry every 300ms
+            let attempts = 0;
+            const interval = setInterval(() => {
+                if (clicked) {
+                    clearInterval(interval);
+                    return;
+                }
+
+                attempts++;
+
+                if (findAndClick()) {
+                    clearInterval(interval);
+                    return;
+                }
+
+                if (attempts >= 100) { // 30 seconds
+                    clearInterval(interval);
+                    console.log('❌ Button not found');
+                }
+            }, 300);
+        }
+    }, 2000);
+
+    // MutationObserver - DOM change হলে check করবে
+    setTimeout(() => {
+        const observer = new MutationObserver(() => {
+            if (!clicked) findAndClick();
+        });
+
+        if (document.body) {
+            observer.observe(document.body, {
+                childList: true,
+                subtree: true
+            });
+        }
+    }, 1000);
+
+})();
